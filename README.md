@@ -52,7 +52,7 @@ Highlights include:
 - Persona 5 Royal (`01005CA01580E000`)
 - Hollow Knight: Silksong (`010013C00E930000`)
 
-0.2.3 was checked on an Anbernic RG406V (Mali-G57, PanVK): the update from 0.2.2.1 kept the built game, its save and the settings, and Super Mario Odyssey was built from its downloaded `.pnk` kit to the end and played into its opening. 0.2.2.1 was checked on an AYN Thor (Adreno 740): a build from scratch of DAVE THE DIVER, the game 0.2.2 stopped at "Making shaders for this phone", made its shaders and finished.
+0.2.3.1 was checked on a Lenovo Legion Y700 Gen 5 (Adreno 840, Turnip) with a test build: TUNIC was built from its downloaded kit and reached its main menu at 60 fps, and a report made from a crash arrived on the project's test site with its log. 0.2.3 was checked on an Anbernic RG406V (Mali-G57, PanVK): the update from 0.2.2.1 kept the built game, its save and the settings, and Super Mario Odyssey was built from its downloaded `.pnk` kit to the end and played into its opening. 0.2.2.1 was checked on an AYN Thor (Adreno 740): a build from scratch of DAVE THE DIVER, the game 0.2.2 stopped at "Making shaders for this phone", made its shaders and finished.
 
 ## Features
 
