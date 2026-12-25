@@ -3,7 +3,7 @@
 <!-- Written by scripts/games_catalog.py from release/games.tsv, release/release-titles.txt and the profiles. Edit release/games.tsv,
 not this page. -->
 
-Peanuts Native 0.2.3 includes 197 games. The Companion column shows whether a game appears in the Eden Duo Companions catalog, and Brought by the community members who brought a game to Peanuts Native. Updates are shown as version numbers or numeric update IDs.
+Peanuts Native 0.2.3.1 includes 197 games. The Companion column shows whether a game appears in the Eden Duo Companions catalog, and Brought by the community members who brought a game to Peanuts Native. Updates are shown as version numbers or numeric update IDs.
 
 > [!NOTE]
 > Game profiles and build kits are now managed in [peanuts-kits](https://github.com/davdxpx/peanuts-kits#supported-games). See that repository for the full searchable list, kit versions, updates, and kit-in-progress tracking.
