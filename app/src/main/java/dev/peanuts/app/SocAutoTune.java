@@ -221,22 +221,22 @@ public final class SocAutoTune {
         String tierLabel = chip.tier.label();
         if (BOTW_TITLE_ID.equals(id)) {
             if (!Prefs.chosenFpsCap(c, id)) lines.add("DM_FPS_LIMIT=30");
-            summary = "BOTW (" + tierLabel + "): 30 fps · TBDR Load-DC + 4-way Memo + Thermal/OOM Guard";
+            summary = "BOTW (" + tierLabel + "): 30 fps cap when not manually set" + (oomGuard ? " · shader memory guard" : "");
         } else if (TOTK_TITLE_ID.equals(id)) {
             if (!Prefs.chosenFpsCap(c, id)) lines.add("DM_FPS_LIMIT=30");
-            summary = "TOTK (" + tierLabel + "): 30 fps · TBDR Load-DC + 4-way Memo + Anti-OOM";
+            summary = "TOTK (" + tierLabel + "): 30 fps cap when not manually set" + (oomGuard ? " · shader memory guard" : "");
         } else if ("0100F9F00C696000".equals(id)) {
             lines.add("PN_AUDIO_FOLLOW=0");
             if (!Prefs.chosenFpsCap(c, id)) lines.add("DM_FPS_LIMIT=30");
-            summary = "CTR Nitro-Fueled (" + tierLabel + "): 30 fps · " + "Audio Clock Fix (PN_AUDIO_FOLLOW=0)";
+            summary = "CTR Nitro-Fueled (" + tierLabel + "): audio follow fix + 30 fps cap when not manually set";
         } else if ("01007300020FA000".equals(id) || "01007820196A6000".equals(id) || "01004A4010FEA000".equals(id)) {
             summary = "Bayonetta (" + tierLabel + "): Peanuts-supported memory guard";
         } else if (SMO_TITLE_ID.equals(id)) {
-            summary = "Super Mario Odyssey (" + tierLabel + "): 4-way Memo + TBDR Load-DC + Thermal Guard";
+            summary = "Super Mario Odyssey (" + tierLabel + "): Mali detected" + (oomGuard ? " · shader memory guard" : " · no game-specific override");
         } else if ("0100152000022000".equals(id)) {
-            summary = "Mario Kart 8 Deluxe (" + tierLabel + "): " + "4-way Memo + TBDR Load-DC + Thermal Guard";
+            summary = "Mario Kart 8 Deluxe (" + tierLabel + "): Mali detected" + (oomGuard ? " · shader memory guard" : " · no game-specific override");
         } else {
-            summary = "Auto profile (" + tierLabel + "): TBDR Load-DC + 4-way Memo + Thermal Guard"
+            summary = "Auto profile (" + tierLabel + "): supported memory guard only when RAM pressure requires it"
                     + (oomGuard ? " + Anti-OOM" : "");
         }
         return new Preset(chip, summary, Collections.unmodifiableList(lines));
