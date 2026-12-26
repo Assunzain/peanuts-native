@@ -2,11 +2,17 @@ name: Build Peanuts Native APK
 
 on:
   push:
-    branches: [ "main", "pova7-mali-optimization" ]
+    branches: [ "port/valhall-astc-decode-mode" ]
+  pull_request:
+    branches: [ "mali" ]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -54,7 +60,6 @@ jobs:
           sudo apt-get install -y zsh
           zsh scripts/ondevice-stage.sh "$RUNNER_TEMP/pack-work"
 
-
       - name: Bangun ekstensi Yaz0 (_nxyaz0.so)
         run: |
           WORK="$RUNNER_TEMP/pack-work"
@@ -82,7 +87,7 @@ jobs:
           ./gradlew \
             -PnxApp=peanuts \
             -PnxAppId=d7300 \
-            -PnxLabel="Peanuts Native D7301" \
+            -PnxLabel="Peanuts Native D7300" \
             -PnxPackStage="$RUNNER_TEMP/pack-work/stage" \
             apk
           mv out/nxnative-android-peanuts.apk out/peanuts-d7300.apk
@@ -90,18 +95,9 @@ jobs:
       - name: Upload APK ke Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: peanuts-native-apk
+          name: peanuts-native-d7300-apk-${{ github.run_number }}
           path: |
             app/out/*.apk
             app/build/outputs/apk/**/*.apk
           if-no-files-found: error
-
-      - name: Upload APK ke GitHub Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" app/out/*.apk \
-            --target "${{ github.sha }}" \
-            --title "Peanuts Native Build #${{ github.run_number }}" \
-            --notes "Build otomatis dari commit ${{ github.sha }}."
+          retention-days: 14
