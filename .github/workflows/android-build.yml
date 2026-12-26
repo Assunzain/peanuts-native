@@ -2,7 +2,7 @@ name: Build Peanuts Native APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "pova7-mali-optimization" ]
   workflow_dispatch:
 
 permissions:
