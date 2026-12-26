@@ -205,19 +205,8 @@ public final class SocAutoTune {
         }
 
         String id = titleId == null ? "" : titleId.trim().toUpperCase(Locale.ROOT);
-        lines.add("DM_VK_TEX_MEMO_WAYS=4");
-        lines.add("DM_VK_MALI_LOAD_DC=1");
-        lines.add("DM_VK_THERMAL_BG_C=72");
-        if (chip.tier == Tier.MALI_HIGH) {
-            lines.add("DM_VK_COMPILER_BG_CORES=1");
-            lines.add("DM_VK_ADPF_CAP_PCT=50");
-        } else if (chip.tier == Tier.MALI_MID) {
-            lines.add("DM_VK_COMPILER_BG_CORES=1");
-            lines.add("DM_VK_ADPF_CAP_PCT=60");
-        } else {
-            lines.add("DM_VK_COMPILER_BG_CORES=2");
-            lines.add("DM_VK_ADPF_CAP_PCT=70");
-        }
+        // Mali-only tuning variables from Valhall are not part of Peanuts' native env contract.
+        // Keep this preset limited to supported memory, FPS and audio switches.
 
         // Anti-OOM guard for 6-8 GB Mali devices on heavy titles or low free RAM
         boolean oomGuard = (chip.ramMb > 0 && chip.ramMb <= 6500)
@@ -225,7 +214,7 @@ public final class SocAutoTune {
                 || (chip.availMb > 0 && chip.availMb < 2200);
         if (oomGuard) {
             lines.add("DM_MEM_FILEBACK=1");
-            lines.add("DM_MEM_FILEBACK_KINDS=shader,texture");
+            lines.add("DM_MEM_FILEBACK_KINDS=shader");
         }
 
         String summary;
@@ -241,8 +230,7 @@ public final class SocAutoTune {
             if (!Prefs.chosenFpsCap(c, id)) lines.add("DM_FPS_LIMIT=30");
             summary = "CTR Nitro-Fueled (" + tierLabel + "): 30 fps · " + "Audio Clock Fix (PN_AUDIO_FOLLOW=0)";
         } else if ("01007300020FA000".equals(id) || "01007820196A6000".equals(id) || "01004A4010FEA000".equals(id)) {
-            lines.add("DM_VK_ASTC_UNORM8=1");
-            summary = "Bayonetta (" + tierLabel + "): " + "ASTC UNORM8 + TBDR + Anti-OOM";
+            summary = "Bayonetta (" + tierLabel + "): Peanuts-supported memory guard";
         } else if (SMO_TITLE_ID.equals(id)) {
             summary = "Super Mario Odyssey (" + tierLabel + "): 4-way Memo + TBDR Load-DC + Thermal Guard";
         } else if ("0100152000022000".equals(id)) {
