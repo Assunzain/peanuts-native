@@ -677,6 +677,7 @@ VkPipeline vka_cs_pipeline_img(vka_shader *cs, const vka_layout *lay, int may_sk
 void vka_pso_save(int force);         // the VkPipelineCache and the prewarm list to the app's files (DM_TEMP): due DM_VK_PCACHE_SAVE_S after the last save, on the saver thread; force 1 = now, on the caller's; 2 = after a slow pipeline (due 3 s after the last save)
 void vka_pso_waits(uint64_t *save_ns, uint64_t *pw_wait_ns);   // cumulative: time saving the cache (saver thread), the frame path's waits for a prewarm thread making the same pipeline
 double vka_gpu_span_ms(uint64_t f);   // frame f's submissions from first part's start to last part's end (vka_exec.c); -1 = not in yet
+void vka_cpu_pin_bg(void);   // DM_VK_COMPILER_BG_CORES: background shader workers' CPU affinity (vka_perf.c)
 
 // ---------- Draws and dispatches (vka_draw.c) ----------
 // The NVN state a queue keeps between submissions, as nvn_mtl.m's S (state_reset gives NVN's defaults)

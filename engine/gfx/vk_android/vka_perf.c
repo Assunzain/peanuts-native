@@ -17,7 +17,55 @@
 #include <dirent.h>
 #include <string.h>
 #include <pthread.h>
+#include <sched.h>
 uint64_t vka_frame(void); double gpb_gpu_ms(uint64_t f);
+
+// Background shader compiles can use the phone's non-prime CPU cores, leaving its fastest
+// core(s) for the game and the replay's frame path. This is opt-in until a device A/B run
+// establishes the right default for each SoC. 0 = off, 1 = non-prime tiers, 2 = lowest tier.
+static pthread_once_t g_bg_pin_once = PTHREAD_ONCE_INIT;
+static uint64_t g_bg_mask_nonprime, g_bg_mask_little;
+static int g_bg_ncpus;
+static void bg_pin_discover(void) {
+    unsigned long maxf[64] = {0}, top = 0, bot = ~0ul;
+    int n = 0;
+    for (int c = 0; c < 64; c++) {
+        char path[80];
+        snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", c);
+        FILE *f = fopen(path, "re");
+        if (!f) continue;
+        unsigned long khz = 0;
+        if (fscanf(f, "%lu", &khz) == 1 && khz > 0) {
+            maxf[c] = khz;
+            if (khz > top) top = khz;
+            if (khz < bot) bot = khz;
+            n++;
+        }
+        fclose(f);
+    }
+    g_bg_ncpus = n;
+    if (n < 2 || top == bot) return;
+    for (int c = 0; c < 64; c++) {
+        if (!maxf[c]) continue;
+        if (maxf[c] < top) g_bg_mask_nonprime |= (1ull << c);
+        if (maxf[c] == bot) g_bg_mask_little |= (1ull << c);
+    }
+}
+void vka_cpu_pin_bg(void) {
+    int mode = VKA_ENV("DM_VK_COMPILER_BG_CORES", 0);
+    if (mode <= 0) return;
+    pthread_once(&g_bg_pin_once, bg_pin_discover);
+    uint64_t mask = mode >= 2 ? g_bg_mask_little : g_bg_mask_nonprime;
+    if (!mask) return;
+    cpu_set_t cs; CPU_ZERO(&cs);
+    int sel = 0;
+    for (int c = 0; c < 64; c++) if ((mask >> c) & 1ull) { CPU_SET(c, &cs); sel++; }
+    if (!sched_setaffinity(0, sizeof cs, &cs)) {
+        static _Atomic int logged;
+        if (!atomic_exchange(&logged, 1))
+            VLOG("compiler bg affinity: DM_VK_COMPILER_BG_CORES=%d mask=%#llx (%d/%d cores)", mode, (unsigned long long)mask, sel, g_bg_ncpus);
+    }
+}
 
 typedef struct APerformanceHintManager APerformanceHintManager;
 typedef struct APerformanceHintSession APerformanceHintSession;
