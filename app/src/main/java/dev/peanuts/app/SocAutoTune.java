@@ -116,6 +116,7 @@ public final class SocAutoTune {
             case "MT6985": return "Dimensity 9200";
             case "MT6983": return "Dimensity 9000";
             case "MT6899": return "Dimensity 8400";
+            case "MT6878": return "Dimensity 7300";
             case "MT6897": return "Dimensity 8300";
             case "MT6896": return "Dimensity 8200";
             case "MT6895": return "Dimensity 8100/8000";
@@ -155,13 +156,13 @@ public final class SocAutoTune {
 
     private static Tier classifyMali(String socKey, String g) {
         if (socKey.equals("MT6991") || socKey.equals("MT6989") || socKey.equals("MT6985") || socKey.equals("MT6983")
-                || socKey.equals("MT6899") || socKey.equals("MT6897") || socKey.equals("MT6896")
+                || socKey.equals("MT6899") || socKey.equals("MT6897") || socKey.equals("MT6896") || socKey.equals("MT6878")
                 || socKey.equals("ZUMA") || socKey.equals("ZUMAPRO")
                 || g.contains("IMMORTALIS") || g.contains("G720") || g.contains("G715") || g.contains("G710") || g.contains("G615")) {
             return Tier.MALI_HIGH;
         }
         if (socKey.equals("MT6895") || socKey.equals("MT6893") || socKey.equals("MT6891") || socKey.equals("MT6886")
-                || socKey.equals("MT6878") || socKey.equals("MT6877") || socKey.equals("S5E8835") || socKey.equals("S5E8825")
+                || socKey.equals("MT6877") || socKey.equals("S5E8835") || socKey.equals("S5E8825")
                 || socKey.equals("GS201")
                 || g.contains("G610") || g.contains("G68") || g.contains("G78") || g.contains("G77")) {
             return Tier.MALI_MID;
@@ -278,9 +279,15 @@ public final class SocAutoTune {
                 added.add(kv);
             }
         }
-        String state = added.isEmpty() ? "detected; no matching supported overrides" : "applied";
+        List<String> effective = new ArrayList<>(added);
+        // Peanuts enables file-backed shader pools by native default on phones below 9 GiB RAM.
+        // Report this effective behavior without injecting a redundant env switch or overriding env.txt.
+        if (!hasKey(env, "DM_MEM_FILEBACK") && p.chip.ramMb > 0 && p.chip.ramMb < 9 * 1024) {
+            effective.add("DM_MEM_FILEBACK=1, DM_MEM_FILEBACK_KINDS=shader [native default]");
+        }
+        String state = !added.isEmpty() ? "applied" : !effective.isEmpty() ? "active (native default)" : "detected; no matching supported overrides";
         return "[nxlaunch] Mali auto-profile: " + state + " · " + p.chip.displayChip() + " [" + p.chip.tier.en + ", RAM " + p.chip.availMb + "/" + p.chip.ramMb + " MB] · "
-                + p.summary + " · applied=[" + String.join(", ", added) + "]";
+                + p.summary + " · effective=[" + String.join(", ", effective) + "]";
     }
 
     static String toastText(Context c, String titleId) {
