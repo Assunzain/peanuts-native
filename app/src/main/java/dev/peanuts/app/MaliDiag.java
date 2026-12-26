@@ -85,6 +85,6 @@ public final class MaliDiag {
         String txt = buildReport(a);
         ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Peanuts Mali Diagnostics", txt));
-        Toast.makeText(a, I18n.t("Mali diagnostics copied to clipboard", "Diagnóstico Mali copiado al portapapeles"), Toast.LENGTH_SHORT).show();
+        Toast.makeText(a, "Mali diagnostics copied to clipboard", Toast.LENGTH_SHORT).show();
     }
 }
