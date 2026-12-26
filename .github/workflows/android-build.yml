@@ -81,13 +81,32 @@ jobs:
         working-directory: app
         run: chmod +x ./gradlew
 
-      - name: Build Peanuts Native APK
+      - name: Prepare persistent release signing key
+        env:
+          NX_SIGNING_KEY_BASE64: ${{ secrets.NX_SIGNING_KEY_BASE64 }}
+          NX_SIGNING_ALIAS: ${{ secrets.NX_SIGNING_ALIAS }}
+          NX_SIGNING_PASSWORD: ${{ secrets.NX_SIGNING_PASSWORD }}
+        run: |
+          test -n "$NX_SIGNING_KEY_BASE64" || { echo "::error::Add repository secret NX_SIGNING_KEY_BASE64"; exit 1; }
+          test -n "$NX_SIGNING_ALIAS" || { echo "::error::Add repository secret NX_SIGNING_ALIAS"; exit 1; }
+          test -n "$NX_SIGNING_PASSWORD" || { echo "::error::Add repository secret NX_SIGNING_PASSWORD"; exit 1; }
+          KEY="$RUNNER_TEMP/peanuts-release.jks"
+          printf '%s' "$NX_SIGNING_KEY_BASE64" | base64 --decode > "$KEY"
+          test -s "$KEY"
+          echo "NX_SIGN_STORE=$KEY" >> "$GITHUB_ENV"
+          echo "NX_SIGN_ALIAS=$NX_SIGNING_ALIAS" >> "$GITHUB_ENV"
+          echo "NX_SIGN_PASS=$NX_SIGNING_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed Peanuts Native update APK
         working-directory: app
         run: |
+          VERSION="$(cat ../VERSION)"
           ./gradlew \
             -PnxApp=peanuts \
             -PnxAppId=d7300 \
             -PnxLabel="Peanuts Native D7300" \
+            -PnxRelease=true \
+            -PnxVersion="$VERSION" \
             -PnxPackStage="$RUNNER_TEMP/pack-work/stage" \
             apk
           mv out/nxnative-android-peanuts.apk out/peanuts-d7300.apk
