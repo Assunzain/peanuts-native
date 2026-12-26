@@ -115,7 +115,9 @@ jobs:
             -PnxVersion="$VERSION" \
             -PnxPackStage="$RUNNER_TEMP/pack-work/stage" \
             apk
-          mv out/nxnative-android-peanuts.apk out/peanuts-d7300.apk
+          APK="out/peanuts-native-${VERSION}.apk"
+          test -s "$APK" || { echo "Expected release APK not found: $APK"; echo "APK files in out/:"; find out -maxdepth 1 -type f -name '*.apk' -print; exit 1; }
+          mv "$APK" out/peanuts-d7300.apk
 
       - name: Upload APK ke Artifacts
         uses: actions/upload-artifact@v4
