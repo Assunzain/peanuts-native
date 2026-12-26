@@ -82,7 +82,7 @@ jobs:
           ./gradlew \
             -PnxApp=peanuts \
             -PnxAppId=d7300 \
-            -PnxLabel="Peanuts Native D7300" \
+            -PnxLabel="Peanuts Native D7301" \
             -PnxPackStage="$RUNNER_TEMP/pack-work/stage" \
             apk
           mv out/nxnative-android-peanuts.apk out/peanuts-d7300.apk
