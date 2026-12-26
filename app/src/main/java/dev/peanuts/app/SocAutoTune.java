@@ -248,9 +248,8 @@ public final class SocAutoTune {
         } else if ("0100152000022000".equals(id)) {
             summary = "Mario Kart 8 Deluxe (" + tierLabel + "): " + "4-way Memo + TBDR Load-DC + Thermal Guard";
         } else {
-            summary = "Auto profile" + " (" + tierLabel + "): " + (
-                    "TBDR Load-DC + 4-way Memo + Thermal Guard" + (oomGuard ? " + Anti-OOM" : ""),
-                    "TBDR Load-DC + Memo 4 vías + Control Térmico" + (oomGuard ? " + Anti-OOM" : "");
+            summary = "Auto profile (" + tierLabel + "): TBDR Load-DC + 4-way Memo + Thermal Guard"
+                    + (oomGuard ? " + Anti-OOM" : "");
         }
         return new Preset(chip, summary, Collections.unmodifiableList(lines));
     }
