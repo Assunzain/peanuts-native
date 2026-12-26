@@ -12,7 +12,7 @@
 #include <string.h>
 #include "vka_psogate.h"
 
-enum { VKA_DRV_QCOM = 8, VKA_DRV_TURNIP = 18 };   // VK_DRIVER_ID_QUALCOMM_PROPRIETARY, VK_DRIVER_ID_MESA_TURNIP (vka_dev.c checks them against the Vulkan header)
+enum { VKA_DRV_QCOM = 8, VKA_DRV_TURNIP = 18, VKA_DRV_PANVK = 20 };   // VK_DRIVER_ID_QUALCOMM_PROPRIETARY, VK_DRIVER_ID_MESA_TURNIP (vka_dev.c checks them against the Vulkan header)
 
 // Qualcomm's own driver before 512.800 (V.qcom_old), from what the driver reports, never its name: driverID 8 and a driverVersion of 512.x with x below
 // 800. Qualcomm packs the version as major << 22 | minor << 12 | patch (0x802a4000 = 512.676.0 on the AYN Thor's Adreno 740, 0x802fa029 = 512.762.41 on a
@@ -41,7 +41,7 @@ typedef struct { const char *key, *why; char val[8]; } vka_auto_rule;   // why: 
 
 // The rules that hold for in, in a fixed order; returns how many (at most max)
 static inline int vka_auto_rules(const vka_auto_in *in, vka_auto_rule *o, int max) {
-    int n = 0, q = in->driver_id == VKA_DRV_QCOM, t = in->driver_id == VKA_DRV_TURNIP;
+    int n = 0, q = in->driver_id == VKA_DRV_QCOM, t = in->driver_id == VKA_DRV_TURNIP, p = in->driver_id == VKA_DRV_PANVK;
 #define VKA_AUTO_ADD(c, k, v, w) do { if ((c) && n < max) { o[n].key = (k); o[n].why = (w); snprintf(o[n].val, sizeof o[n].val, "%d", (int)(v)); n++; } } while (0)
     VKA_AUTO_ADD(q && in->mesh_ext, "DM_VK_MESH", 0, "mesh draws through compute");                          // vka_dev.c mesh_qcom
     VKA_AUTO_ADD(in->qcom_old && in->vin_dyn_ext, "DM_VK_VIN_DYN", 0, "driver version before 512.800");     // vka_dev.c
@@ -49,7 +49,8 @@ static inline int vka_auto_rules(const vka_auto_in *in, vka_auto_rule *o, int ma
     VKA_AUTO_ADD(in->qcom_old, "DM_VK_DYN_FILTER", 0, "driver version before 512.800");                      // vka_draw.c;
     VKA_AUTO_ADD(in->qcom_old, "DM_VK_DEPTH_ONLY_BLEND", 1, "driver version before 512.800");                // vka_pso.c pstate_fill, vka_zonly.h
     VKA_AUTO_ADD(in->qcom_old, "DM_VK_DESC_LOCK", 1, "driver version before 512.800");                       // vka_dev.c desc_lock_install
-    VKA_AUTO_ADD(t, "DM_VK_PSO_SLOTS", vkpg_cap_default(1), NULL);                                           // vka_pso.c gate_cap
+    VKA_AUTO_ADD(t, "DM_VK_PSO_SLOTS", vkpg_cap_default(1), NULL);
+    VKA_AUTO_ADD(p, "DM_VK_PSO_SLOTS", 2, "PanVK background compiler contention");                                           // vka_pso.c gate_cap
     VKA_AUTO_ADD(t, "DM_VK_PRESENT_GATE_WAIT", 30, NULL);                                                    // vka_present.c
     VKA_AUTO_ADD(t, "DM_VK_ZSHARE_MAX_MB", 0, NULL);                                                         // vka_tex.c, vka_zshare.h vkz_max
     VKA_AUTO_ADD(t, "DM_VK_FSR3_WAVE", 1, NULL);                                                             // vka_fsr3.c
