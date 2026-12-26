@@ -1047,11 +1047,68 @@ static int gate_slots(void) {
     }
     return atomic_load(&g_gate_slots);
 }
+// DM_VK_THERMAL_BG_C (restart; default 0/off): at or above this Celsius threshold, pause and
+// serialize background shader/PSO compiles. Only CPU/SOC/GPU/TSENS/MTK thermal zones are sampled;
+// unreadable or unavailable sensors report 0 C and do not throttle. Never gates frame-critical compiles.
+static int pso_thermal_hot(int *out_c, int *out_thr) {
+    int thr = VKA_ENV("DM_VK_THERMAL_BG_C", 0);
+    if (out_thr) *out_thr = thr;
+    if (thr <= 0) { if (out_c) *out_c = 0; return 0; }
+    static _Atomic uint64_t g_last_ns;
+    static _Atomic int g_cached_c;
+    uint64_t t = now_ns(), last = atomic_load_explicit(&g_last_ns, memory_order_relaxed);
+    if (!last || t - last >= 2000000000ull) {
+        if (atomic_compare_exchange_strong(&g_last_ns, &last, t)) {
+            int max_c = 0;
+            DIR *d = opendir("/sys/class/thermal");
+            if (d) {
+                struct dirent *de;
+                while ((de = readdir(d))) {
+                    if (strncmp(de->d_name, "thermal_zone", 12)) continue;
+                    char tp_path[128], tv_path[128], type[64] = {0}, val[32] = {0};
+                    snprintf(tp_path, sizeof tp_path, "/sys/class/thermal/%s/type", de->d_name);
+                    int fd = open(tp_path, O_RDONLY | O_CLOEXEC);
+                    if (fd >= 0) {
+                        ssize_t nr = read(fd, type, sizeof type - 1); close(fd);
+                        if (nr > 0) type[nr] = 0;
+                    }
+                    for (char *q = type; *q; q++) if (*q >= 'A' && *q <= 'Z') *q += 32;
+                    if (!strstr(type, "cpu") && !strstr(type, "soc") && !strstr(type, "gpu") &&
+                        !strstr(type, "tsens") && !strstr(type, "mtkts")) continue;
+                    snprintf(tv_path, sizeof tv_path, "/sys/class/thermal/%s/temp", de->d_name);
+                    fd = open(tv_path, O_RDONLY | O_CLOEXEC);
+                    if (fd >= 0) {
+                        ssize_t nr = read(fd, val, sizeof val - 1); close(fd);
+                        if (nr > 0) {
+                            val[nr] = 0; long raw = strtol(val, NULL, 10);
+                            int c = (raw > 1000) ? (int)(raw / 1000) : (int)raw;
+                            if (c > 0 && c <= 130 && c > max_c) max_c = c;
+                        }
+                    }
+                }
+                closedir(d);
+            }
+            atomic_store_explicit(&g_cached_c, max_c, memory_order_relaxed);
+        }
+    }
+    int cur = atomic_load_explicit(&g_cached_c, memory_order_relaxed);
+    if (out_c) *out_c = cur;
+    return cur >= thr;
+}
 // frame: a compile a draw waits for (an asynchronous thread's); heavy: its shader is in the .heavy list. Returns the token gate_leave takes (-1: not gated)
 static int gate_enter(int frame, int heavy) {
+    if (!frame && pso_thermal_hot(NULL, NULL)) {
+        static _Atomic int therm_logged;
+        if (!atomic_exchange(&therm_logged, 1)) {
+            int tc = 0, thr = 0; pso_thermal_hot(&tc, &thr);
+            VLOG("thermal guard: SoC %d C >= %d C, throttling background shader compiles (DM_VK_THERMAL_BG_C)", tc, thr);
+        }
+        usleep(50000);
+    }
     uint64_t t0 = now_ns(); int waited = 0;
     for (;;) {
         int slots = gate_slots();   // (outside the lock: a refresh reads /proc/self/maps)
+        if (!frame && pso_thermal_hot(NULL, NULL) && slots > 1) slots = 1;
         pthread_mutex_lock(&g_gate_mu);
         vkpg_state o = g_gate;   // the others: this thread's own wait left out
         if (waited) { if (frame) { if (heavy) o.frame_heavy_wait--; else o.frame_wait--; } else { if (heavy) o.spec_heavy_wait--; else o.spec_wait--; } }
