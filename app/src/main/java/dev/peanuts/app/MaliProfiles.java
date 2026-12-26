@@ -112,6 +112,14 @@ public final class MaliProfiles {
     }
 
     /** Remote env lines (`KEY=VALUE`) matching the title ID (or `"*"`) and SoC/tier, or empty list offline. */
+    private static boolean supportedPeanutsSwitch(String key) {
+        return "DM_FPS_LIMIT".equals(key)
+                || "PN_AUDIO_FOLLOW".equals(key)
+                || "DM_MEM_FILEBACK".equals(key)
+                || "DM_MEM_FILEBACK_KINDS".equals(key)
+                || "DM_THERMAL_CAP".equals(key);
+    }
+
     static List<String> envFor(Context c, String titleId, SocAutoTune.ChipInfo chip) {
         if (c == null || chip == null || !chip.armGpu) return Collections.emptyList();
         File f = cacheFile(c);
@@ -140,7 +148,9 @@ public final class MaliProfiles {
                 for (int k = 0; k < env.length(); k++) {
                     String line = env.optString(k, "").trim();
                     int eq = line.indexOf('=');
-                    if (eq > 0) out.add(line);
+                    if (eq <= 0) continue;
+                    String key = line.substring(0, eq).trim();
+                    if (supportedPeanutsSwitch(key)) out.add(line);
                 }
             }
             return out;
