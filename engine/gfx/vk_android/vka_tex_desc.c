@@ -66,7 +66,7 @@ static VkImageView image_view(vka_img *im, VkFormat fmt, VkImageViewType type, V
     const void *pnext = vu.usage != im->usage ? (const void *)&vu : NULL;
     VkImageViewASTCDecodeModeEXT astc = {VK_STRUCTURE_TYPE_IMAGE_VIEW_ASTC_DECODE_MODE_EXT, .decodeMode = VK_FORMAT_R8G8B8A8_UNORM};
     // UNORM8 is valid only for LDR ASTC blocks. This is an explicit live opt-in; the default preserves Vulkan's FP16 decode.
-    if (V.astc_decode_mode && asp == VK_IMAGE_ASPECT_COLOR_BIT && fmt == VK_FORMAT_ASTC_4x4_UNORM_BLOCK && VKA_ENV("DM_VK_ASTC_UNORM8", 0)) {
+    if (V.astc_unorm8 && asp == VK_IMAGE_ASPECT_COLOR_BIT && fmt == VK_FORMAT_ASTC_4x4_UNORM_BLOCK) {
         astc.pNext = pnext;
         pnext = &astc;
     }
