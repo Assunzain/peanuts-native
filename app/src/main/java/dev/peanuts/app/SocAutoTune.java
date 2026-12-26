@@ -122,7 +122,6 @@ public final class SocAutoTune {
             case "MT6895": return "Dimensity 8100/8000";
             case "MT6893": case "MT6891": return "Dimensity 1200/1100";
             case "MT6886": return "Dimensity 7200";
-            case "MT6878": return "Dimensity 7300";
             case "MT6877": return "Dimensity 900/1080";
             case "MT6789": return "Helio G99";
             case "MT6785": return "Helio G90T/G95";
