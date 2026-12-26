@@ -289,6 +289,9 @@ static int init_once(void) {
     // default the device is made as before and conditions are decided at record time
     int x_cr = VKA_ENV("DM_VK_RC_GPU", 0) == 1 && has_ext(de, nde, VK_EXT_CONDITIONAL_RENDERING_EXTENSION_NAME);
     if (x_cr) dext[ndext++] = VK_EXT_CONDITIONAL_RENDERING_EXTENSION_NAME;
+    // VK_EXT_astc_decode_mode: enabled when advertised; DM_VK_ASTC_UNORM8 opts individual ASTC 4x4 UNORM views into 8-bit decode.
+    int x_astc_dm = has_ext(de, nde, VK_EXT_ASTC_DECODE_MODE_EXTENSION_NAME);
+    if (x_astc_dm) dext[ndext++] = VK_EXT_ASTC_DECODE_MODE_EXTENSION_NAME;
     V.mem_budget = has_ext(de, nde, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);   // the image heap's budget, for the texture cache's limit (vka_tex.c img_limit_update)
     if (V.mem_budget) dext[ndext++] = VK_EXT_MEMORY_BUDGET_EXTENSION_NAME;
     free(de);
@@ -338,6 +341,7 @@ static int init_once(void) {
     fxfb.geometryStreams = VK_FALSE; V.xfb = x_xfb && fxfb.transformFeedback;   // transform feedback (vka_tf.c): captures of stream 0 only
     V.fb_loop = x_fbl && ffbl.attachmentFeedbackLoopLayout && ffbd.attachmentFeedbackLoopDynamicState;   // feedback loops (vka_draw.c)
     V.comp_ctl = x_icc && ficc.imageCompressionControl;   // raw views without UBWC (vka_tex.c)
+    V.astc_decode_mode = x_astc_dm;   // VK_EXT_astc_decode_mode: UNORM8 is selected per ASTC image view (vka_tex_desc.c)
     fcr.inheritedConditionalRendering = VK_FALSE; V.cond_render = x_cr && fcr.conditionalRendering;   // DM_VK_RC_GPU (vka_exec.c; no secondary command buffers)
     V.imageless = f12.imagelessFramebuffer;   // (enabled with the rest of f12)
     V.draw_count = f12.drawIndirectCount;
@@ -349,6 +353,8 @@ static int init_once(void) {
     VkDeviceCreateInfo dci = {VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = &f2, .queueCreateInfoCount = 1, .pQueueCreateInfos = &qci, .enabledExtensionCount = ndext, .ppEnabledExtensionNames = dext};
     void vka_kgsl_before(int has_ext), vka_kgsl_after(int has_hint); vka_kgsl_before(x_ph);   // the kernel contexts the device's queue gets (the KGSL floor below)
     if ((r = vk.vkCreateDevice(V.pd, &dci, NULL, &V.dev))) { VRED("vkCreateDevice %d", r); return 0; }
+    VLOG("ASTC decode mode (VK_EXT_astc_decode_mode): %s (DM_VK_ASTC_UNORM8=1 opts ASTC 4x4 UNORM views into 8-bit UNORM; off by default)",
+         V.astc_decode_mode ? "available" : "not supported");
 #define D(f) vk.f = (PFN_##f)vk.vkGetDeviceProcAddr(V.dev, #f);
     VKA_DEVICE_FNS(D)
 #undef D
