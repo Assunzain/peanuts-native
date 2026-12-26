@@ -97,6 +97,12 @@ jobs:
           echo "NX_SIGN_ALIAS=$NX_SIGNING_ALIAS" >> "$GITHUB_ENV"
           echo "NX_SIGN_PASS=$NX_SIGNING_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Install fontTools for Nintendo extension font
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fontenv"
+          "$RUNNER_TEMP/fontenv/bin/python" -m pip install --disable-pip-version-check fonttools
+          echo "$RUNNER_TEMP/fontenv/bin" >> "$GITHUB_PATH"
+
       - name: Build signed Peanuts Native update APK
         working-directory: app
         run: |
