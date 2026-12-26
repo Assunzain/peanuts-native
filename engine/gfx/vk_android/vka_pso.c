@@ -1033,8 +1033,8 @@ static uint64_t mem_avail_mb(void);
 int plat_maps_count(int *max);
 static pthread_mutex_t g_gate_mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t g_gate_cv = PTHREAD_COND_INITIALIZER;
 static vkpg_state g_gate; static _Atomic int g_gate_slots = 1, g_gate_slots_logged; static _Atomic uint64_t g_gate_t, g_gate_frame_wait_ns, g_gate_spec_wait_ns;
-// DM_VK_PSO_SLOTS's default: 1 on Turnip (driverID), 4 elsewhere (vka_psogate.h vkpg_cap_default)
-static int gate_cap(void) { return VKA_ENV("DM_VK_PSO_SLOTS", vkpg_cap_default(V.driver_id == VK_DRIVER_ID_MESA_TURNIP)); }
+// DM_VK_PSO_SLOTS default: 1 on Turnip, 2 on PanVK, 4 elsewhere; memory/maps headroom can lower it.
+static int gate_cap(void) { return VKA_ENV("DM_VK_PSO_SLOTS", V.driver_id == VK_DRIVER_ID_MESA_PANVK ? 2 : vkpg_cap_default(V.driver_id == VK_DRIVER_ID_MESA_TURNIP)); }
 static int gate_slots(void) {
     uint64_t t = now_ns(), last = atomic_load(&g_gate_t);
     if ((!last || t - last >= 500000000ull) && atomic_compare_exchange_strong(&g_gate_t, &last, t)) {

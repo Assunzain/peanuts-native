@@ -64,7 +64,7 @@ public final class SettingsSections {
                     new Group("Language", r("Console language", "language")),
                     new Group("Clock", r("Time of day", "clock"))),
             new Section("graphics", "Graphics", "driver", DEFAULTS,
-                    new Group("Driver", r("GPU driver", "driver")),
+                    new Group("Driver", r("GPU driver", "driver"), r("SoC Auto-Optimization", "cores")),
                     new Group("Picture", r("Console mode", "docked"), r("Resolution", "resolution"), r("Resolution scale", "scale"), r("Upscaler", "upscale"),
                             r("FSR sharpness", "sharpness"), r("CRT filter", "crt"), r("CRT filter on the bottom screen", "crt"), r("Dynamic resolution", "dynamic")),
                     new Group("Speed", r("Frame rate cap", "gauge"), r("Frame generation", "frame-gen"), r("Frame generation options", "frame-gen"), r("Use fast cores", "cores"), r("Learn shaders while playing", "shader-learn"), r("Overlay", "overlay"))),

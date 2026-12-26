@@ -919,8 +919,14 @@ if (nxGenericHost) {
                     def digest = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
                     if (digest != expectedSeeds[g]) throw new GradleException("Prewarm seed for $g has SHA-256 $digest, expected ${expectedSeeds[g]}")
                     output.bytes = bytes
-                } else if (seed != null && (nxRelease || seedDir)) {
-                    throw new GradleException("Missing release prewarm seed for $g. Set PN_PREWARM_SEEDS to the folder containing ${g}.seed")
+                } else if (seed != null && seedDir) {
+                    throw new GradleException("PN_PREWARM_SEEDS was set, but its seed for $g is missing: expected ${seed.path}")
+                } else if (seed != null && nxRelease) {
+                    // Release builds may ship without a private, device-captured seed. An empty seed means cold
+                    // start; profile_rt_load_seed(NULL/empty) deliberately treats this as non-fatal. Never
+                    // fabricate seed bytes. Any supplied seed above is still SHA-256 verified against the manifest.
+                    output.bytes = new byte[0]
+                    logger.warn("[YELLOW] No private prewarm seed for $g; packaging an empty seed (first-run shader warm-up may stutter)")
                 } else {
                     run(['seed', g, output.path])
                 }

@@ -837,6 +837,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         langNote = lang != null && !lang.equals(GameLanguage.env(Prefs.gameLang(this, id), GameSettings.phoneTag()))   // #639
                 ? "[nxlaunch] game language: " + lang + " (the game's NACP languages 0x" + Integer.toHexString(langs) + " lack the one asked for)" : null;
         env.addAll(Users.env(Users.list(this), dev.peanuts.users.WhoPlaysActivity.startUser(this, getIntent(), Users.defaultUid(this))));   // Settings › Users: the users the game's account calls list and its user selector offers (hle_account.c), and the one it starts with: the one Who's playing? picked
+        gpuNote += "\n" + SocAutoTune.applyEnv(this, id, env);   // Valhall Mali SoC/title presets; later Advanced/env.txt entries override them
         return gpuNote;
     }
     private String readinessLine;
@@ -1251,6 +1252,18 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (testSave != null) Native.note("[nxlaunch] test app: DM_SAVE from env-" + id + ".txt: " + testSave);
             Native.note("frame generation: " + (Lsfg.on(this, id) ? "on, " + Lsfg.backendOf(this, id) : "off") + "; " + Lsfg.note);
             Native.note(gpuNote + " (picked in the launcher; a DM_VK_DRIVER line in env.txt wins, the host's [vk] driver line says which ran)");
+            // Show the Mali auto-profile result at launch, including the honest no-overrides case.
+            if (Prefs.autoTune(this)) {
+                String marker = "[nxlaunch] Mali auto-profile: ";
+                int at = gpuNote.indexOf(marker);
+                if (at >= 0) {
+                    String status = gpuNote.substring(at + marker.length()).trim();
+                    int end = status.indexOf('\n');
+                    if (end >= 0) status = status.substring(0, end).trim();
+                    status = status.replace(" · ", "\n");
+                    android.widget.Toast.makeText(this, "Mali Auto-Optimization\n" + status, android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
             Native.note(Recommend.logLine(Prefs.recStates(this, id)));   // each recommended setting with its value and source (yours / recommended / default); env.txt lines come later and win
             if (resNote != null) Native.note(resNote);
             if (shapeNote != null) Native.note(shapeNote);

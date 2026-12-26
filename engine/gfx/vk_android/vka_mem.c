@@ -1680,8 +1680,15 @@ static void lazy_release_note(uintptr_t lo, uintptr_t hi) {
 // render thread that cost 8-19 ms and a dropped frame each time. The game may touch the range meanwhile: reads and writes reach the placed memory until unplace turns the
 // range read-only (writers then wait in the fault hook until the swap ends), and the copy is made after that, so no write is lost. A release of guest memory over a range
 // still being given back (vka_mem_release) waits for it first, since the host maps fresh pages there next
-typedef struct gb_job { struct gb_job *next; segvec v; uintptr_t lo, hi; } gb_job;
-static gb_job *g_gb_head, *g_gb_tail; static pthread_mutex_t g_gbmu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t g_gbcv = PTHREAD_COND_INITIALIZER;
+typedef struct gb_job { struct gb_job *next; segvec v; uintptr_t lo, hi; uint64_t queued_ns; } gb_job;
+static gb_job *g_gb_head, *g_gb_tail;
+static pthread_mutex_t g_gbmu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_gbcv = PTHREAD_COND_INITIALIZER;
+// Queue diagnostics: distinguish time saved on the replay thread from work that merely
+// accumulates on the worker during rapid pool churn. These counters never steer memory
+// lifetime decisions; the pending-range protocol remains the source of truth.
+static _Atomic uint64_t g_gb_queued, g_gb_queue_peak, g_gb_queue_wait_ns, g_gb_work_ns;
+static _Atomic uint64_t g_gb_jobs;
 static int giveback_async(void) {
     static int v = -1;
     if (v < 0) { v = VKA_ENV("DM_VK_GIVEBACK_ASYNC", DM_GAME_POOL_GIVEBACK_ASYNC) != 0; if (v) VLOG("pool give-backs on a worker thread (DM_VK_GIVEBACK_ASYNC=1, or this game's default)"); }
@@ -1693,10 +1700,25 @@ static void *gb_worker(void *arg) {
         pthread_mutex_lock(&g_gbmu);
         while (!g_gb_head) pthread_cond_wait(&g_gbcv, &g_gbmu);
         gb_job *j = g_gb_head; g_gb_head = j->next; if (!g_gb_head) g_gb_tail = NULL;
+        atomic_fetch_sub_explicit(&g_gb_queued, 1, memory_order_relaxed);
         pthread_mutex_unlock(&g_gbmu);
+        uint64_t work_start = mono_ns();
+        uint64_t queue_wait = j->queued_ns ? work_start - j->queued_ns : 0;
         unplace_all(&j->v);
         fb_gone(j->lo, j->hi, 1);
         pend_done(j->lo, j->hi);   // (the job's own entry, made at gpb_pool_del: a release of the range waits until here)
+        uint64_t work_ns = mono_ns() - work_start;
+        atomic_fetch_add_explicit(&g_gb_queue_wait_ns, queue_wait, memory_order_relaxed);
+        atomic_fetch_add_explicit(&g_gb_work_ns, work_ns, memory_order_relaxed);
+        uint64_t jobs = atomic_fetch_add_explicit(&g_gb_jobs, 1, memory_order_relaxed) + 1;
+        if (!(jobs & 63)) {
+            VLOG("pool give-back worker: %llu jobs, queue depth %llu (peak %llu), avg queue wait %.2f ms, avg give-back %.2f ms",
+                 (unsigned long long)jobs,
+                 (unsigned long long)atomic_load_explicit(&g_gb_queued, memory_order_relaxed),
+                 (unsigned long long)atomic_load_explicit(&g_gb_queue_peak, memory_order_relaxed),
+                 atomic_load_explicit(&g_gb_queue_wait_ns, memory_order_relaxed) / (double)jobs / 1e6,
+                 atomic_load_explicit(&g_gb_work_ns, memory_order_relaxed) / (double)jobs / 1e6);
+        }
         free(j);
     }
     return NULL;
@@ -1712,10 +1734,13 @@ static int giveback_queue(segvec *v, uintptr_t lo, uintptr_t hi) {   // 1 = queu
     pthread_once(&once, gb_start);
     if (!g_gb_ok) return 0;
     gb_job *j = malloc(sizeof *j); if (!j) return 0;
-    *j = (gb_job){NULL, *v, lo, hi}; *v = (segvec){0};
+    *j = (gb_job){.next = NULL, .v = *v, .lo = lo, .hi = hi, .queued_ns = mono_ns()}; *v = (segvec){0};
     pthread_mutex_lock(&g_gbmu);
     if (g_gb_tail) g_gb_tail->next = j; else g_gb_head = j;
     g_gb_tail = j;
+    uint64_t depth = atomic_fetch_add_explicit(&g_gb_queued, 1, memory_order_relaxed) + 1;
+    uint64_t peak = atomic_load_explicit(&g_gb_queue_peak, memory_order_relaxed);
+    while (depth > peak && !atomic_compare_exchange_weak_explicit(&g_gb_queue_peak, &peak, depth, memory_order_relaxed, memory_order_relaxed)) {}
     pthread_cond_signal(&g_gbcv); pthread_mutex_unlock(&g_gbmu);
     return 1;
 }

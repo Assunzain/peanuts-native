@@ -35,6 +35,12 @@ int main(void) {
     CHECK(!val(r, n, "DM_VK_DESC_LOCK"), "Turnip: descriptor writes not serialized");   // DM_VK_DESC_LOCK
     CHECK(n == 9, "Turnip: 9 rules, got %d", n);   // 9 (DM_VK_QUAD_SHFL, DM_VK_CS_WARM, DM_VK_PUSH_DELTA)
 
+    // PanVK: conservative speculative compiler cap; the dynamic memory/map gate may lower it to one.
+    n = vka_auto_rules(&(vka_auto_in){.driver_id = VKA_DRV_PANVK}, r, 16);
+    CHECK(n == 1 && (v = val(r, n, "DM_VK_PSO_SLOTS")) && !strcmp(v, "2"), "PanVK: two background compile slots at most");
+    vka_auto_line(b0, sizeof b0, &r[0], VKA_DRV_PANVK, "Mesa PanVK");
+    CHECK(!strcmp(b0, "[auto] DM_VK_PSO_SLOTS=2 because driver_id=20 (Mesa PanVK), PanVK background compiler contention"), "PanVK auto line: %s", b0);
+
     // Qualcomm's driver (512.800 or later), mesh draws through compute, profile with every key
     n = vka_auto_rules(&(vka_auto_in){.driver_id = VKA_DRV_QCOM, .mesh_ext = 1, .memu = 1, .vin_dyn_ext = 1, .prof_one_lane = 2, .prof_prepass_cut = 3, .prof_push_desc_off = 1}, r, 16);   // push_desc_qcom_old
     CHECK((v = val(r, n, "DM_VK_MESH")) && !strcmp(v, "0"), "Qualcomm: mesh extension off");
@@ -97,7 +103,7 @@ int main(void) {
 
 
     // Another driver (Mali, 9): nothing; the cap on the output is kept
-    CHECK(vka_auto_rules(&(vka_auto_in){.driver_id = 9, .mesh_ext = 1, .vin_dyn_ext = 1, .prof_one_lane = 1, .prof_prepass_cut = 1, .prof_push_desc_off = 1}, r, 16) == 0, "other driver: no rule");   // push_desc_qcom_old
+    CHECK(vka_auto_rules(&(vka_auto_in){.driver_id = 9, .mesh_ext = 1, .vin_dyn_ext = 1, .prof_one_lane = 1, .prof_prepass_cut = 1, .prof_push_desc_off = 1}, r, 16) == 0, "Arm proprietary: no unmeasured rule");   // push_desc_qcom_old
     CHECK(vka_auto_rules(&(vka_auto_in){.driver_id = VKA_DRV_TURNIP}, r, 2) == 2, "at most max rules");
 
     // The line
