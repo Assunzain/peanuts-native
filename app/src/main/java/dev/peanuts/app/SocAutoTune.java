@@ -254,8 +254,8 @@ public final class SocAutoTune {
         if (!Prefs.autoTune(c)) return "[nxlaunch] Mali auto-profile: off (disabled in Settings)";
         MaliProfiles.refreshAsync(c);
         Preset p = forGame(c, titleId);
-        if (p.envLines.isEmpty()) {
-            return "[nxlaunch] Mali auto-profile: skipped (" + p.chip.displayChip() + ", " + p.chip.tier.en + ")";
+        if (p.chip.tier == Tier.NON_MALI) {
+            return "[nxlaunch] Mali auto-profile: skipped (non-Mali GPU: " + p.chip.displayChip() + ")";
         }
         List<String> added = new ArrayList<>();
         String id = titleId == null ? "" : titleId.trim().toUpperCase(Locale.ROOT);
@@ -278,7 +278,8 @@ public final class SocAutoTune {
                 added.add(kv);
             }
         }
-        return "[nxlaunch] Mali auto-profile: " + p.chip.displayChip() + " [" + p.chip.tier.en + ", RAM " + p.chip.availMb + "/" + p.chip.ramMb + " MB] · "
+        String state = added.isEmpty() ? "detected; no matching supported overrides" : "applied";
+        return "[nxlaunch] Mali auto-profile: " + state + " · " + p.chip.displayChip() + " [" + p.chip.tier.en + ", RAM " + p.chip.availMb + "/" + p.chip.ramMb + " MB] · "
                 + p.summary + " · applied=[" + String.join(", ", added) + "]";
     }
 
