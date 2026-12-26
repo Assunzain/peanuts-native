@@ -65,14 +65,14 @@ public final class MaliProfiles {
         if (a == null || a.isFinishing()) return;
         Context app = a.getApplicationContext();
         Handler ui = new Handler(Looper.getMainLooper());
-        Toast.makeText(a, I18n.t("Syncing Mali profiles...", "Sincronizando perfiles Mali..."), Toast.LENGTH_SHORT).show();
+        Toast.makeText(a, "Syncing Mali profiles...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String msg;
             try {
                 String ver = fetchAndSave(app);
-                msg = I18n.t("Mali profiles updated (" + ver + ")", "Perfiles Mali actualizados (" + ver + ")");
+                msg = "Mali profiles updated (" + ver + ")";
             } catch (Exception e) {
-                msg = I18n.t("Could not sync Mali profiles (offline or up to date)", "No se pudieron sincronizar los perfiles (sin red o sin cambios)");
+                msg = "Could not sync Mali profiles (offline or up to date)";
             }
             String finalMsg = msg;
             ui.post(() -> {
@@ -160,16 +160,16 @@ public final class MaliProfiles {
     }
 
     public static String statusSummary(Context c) {
-        if (c == null) return I18n.t("Built-in profiles", "Perfiles integrados");
+        if (c == null) return "Built-in profiles";
         File f = cacheFile(c);
-        if (!f.isFile()) return I18n.t("Built-in (tap Sync to fetch remote Mali rules)", "Integrados (pulsa Sincronizar para descargar reglas remotas)");
+        if (!f.isFile()) return "Built-in (tap Sync to fetch remote Mali rules)";
         try {
             JSONObject root = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
             int n = root.optJSONArray("profiles") != null ? root.optJSONArray("profiles").length() : 0;
             String upd = root.optString("updated", "ok");
-            return I18n.t("Remote synced (" + upd + ", " + n + " rules)", "Remotos sincronizados (" + upd + ", " + n + " reglas)");
+            return "Remote synced (" + upd + ", " + n + " rules)";
         } catch (IOException | JSONException | RuntimeException e) {
-            return I18n.t("Built-in profiles", "Perfiles integrados");
+            return "Built-in profiles";
         }
     }
 }
