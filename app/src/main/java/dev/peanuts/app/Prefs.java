@@ -17,6 +17,10 @@ public final class Prefs {
     public static SharedPreferences open(Context c, String name) { return c.getSharedPreferences(name, Context.MODE_MULTI_PROCESS); }
     static SharedPreferences of(Context c) { return open(c, "launcher"); }
 
+    /** Valhall Mali auto-tune, adapted for Peanuts Native. */
+    static boolean autoTune(Context c) { return of(c).getBoolean("mali_auto_tune", true); }
+    static void autoTune(Context c, boolean on) { of(c).edit().putBoolean("mali_auto_tune", on).commit(); }
+
     /** The overlay over the game (master switch: the frame rate and the other items top right, Overlay; the build tag top left is always shown); on by default. DM_OVERLAY=0 / 1 in env.txt overrides it for a run. */
     static boolean overlay(Context c) { return of(c).getBoolean("overlay", true); }
     static void overlay(Context c, boolean on) { of(c).edit().putBoolean("overlay", on).commit(); }
